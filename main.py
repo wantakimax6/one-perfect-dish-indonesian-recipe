@@ -23,11 +23,26 @@ Goreng ayam api sedang 4-5 menit per sisi sampai kulit cokelat keemasan dan reny
 
 Sajikan ditaburi lengkuas goreng yang harum dan renyah, dengan nasi hangat dan sambal terasi. Daging juicy berbumbu sampai ke tulang, kulit garing, aroma lengkuas-serai hangat memenuhi dapur — ayam goreng rumahan paling wangi."""
 
+def validate_recipe(text: str) -> None:
+    """Gate check mirroring the sealed scorer: UTF-8, 1-1000 chars, non-blank."""
+    text.encode("utf-8")  # raises UnicodeEncodeError on lone surrogates
+    if not 1 <= len(text) <= 1000:
+        raise ValueError(f"recipe must be 1-1000 characters, got {len(text)}")
+    if not text.strip():
+        raise ValueError("recipe must not be only whitespace")
+
+
 def main() -> None:
+    validate_recipe(RECIPE)
     output_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     output_path = Path(output_dir) / "entry.txt"
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(RECIPE, encoding="utf-8")
+    tmp_path = output_path.with_suffix(".tmp")
+    tmp_path.write_text(RECIPE, encoding="utf-8")
+    tmp_path.replace(output_path)
+    written = output_path.read_text(encoding="utf-8")
+    if written != RECIPE:
+        raise ValueError("read-back mismatch: entry.txt differs from RECIPE")
     print(f"Wrote {len(RECIPE)} characters to {output_path}")
 
 if __name__ == "__main__":
